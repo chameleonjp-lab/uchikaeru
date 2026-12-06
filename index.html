@@ -93,6 +93,184 @@ button.common-x-share { background:#000 !important; color:#fff !important; borde
   render();
 })();
 </script>
+<script id="play-start-handoff">
+(() => {
+const slug = "uchikaeru";
+const keyPrefix = "uchikaeru:play-start-handoff:v1:";
+const sharedURL = "https://chameleonjp-lab.github.io/chameleonjp_lab/play-start.js";
+const official = "https://chameleonjp-lab.github.io/uchikaeru/";
+const pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function createPlayStartHandoff(win, {
+  enabled = win.location.origin + win.location.pathname.replace(/index\.html$/, "") === official,
+  now = Date.now,
+  load = attempt => import(/* @vite-ignore */ sharedURL + "?handoff=uchikaeru-v1-" + attempt),
+} = {}) {
+  if (!enabled) return {record() {}, flush() {}};
+  const memory = new Map();
+  const createdHere = new Set();
+  let module;
+  let task;
+  let timer;
+  let retryAt = 0;
+  let failures = 0;
+  let imports = 0;
+  let followup = false;
+  function report(code) {
+    try { win.dispatchEvent(new CustomEvent("uchikaeru-count-warning", {detail:{code}})); } catch {}
+  }
+  function readReceipt(raw) {
+    if (raw === null) return null;
+    const parsed = JSON.parse(raw);
+    const startedAt = typeof parsed === "number" ? parsed : parsed?.startedAt;
+    if (!Number.isSafeInteger(startedAt) || startedAt < 0) throw new Error("Invalid start");
+    return {startedAt, legacyAttempted:parsed?.legacyAttempted === true};
+  }
+  function persist(id, receipt) {
+    try {
+      const serialized = JSON.stringify(receipt);
+      win.localStorage.setItem(keyPrefix + id, serialized);
+      return win.localStorage.getItem(keyPrefix + id) === serialized;
+    } catch { report("start_storage_write_failed"); }
+    return false;
+  }
+  function remember(id, receipt) {
+    const previous = memory.get(id);
+    memory.set(id, {startedAt:previous?.startedAt ?? receipt.startedAt,
+      legacyAttempted:previous?.legacyAttempted === true || receipt.legacyAttempted});
+  }
+  function recover() {
+    try {
+      const storage = win.localStorage;
+      for (const key of Array.from({length:storage.length}, (_, pos) => storage.key(pos))) {
+        if (!key?.startsWith(keyPrefix)) continue;
+        const id = key.slice(keyPrefix.length);
+        try {
+          const receipt = readReceipt(storage.getItem(key));
+          if (pattern.test(id) && receipt) remember(id,receipt);
+          else if (receipt) report("invalid_start_retained");
+        } catch { report("invalid_start_retained"); }
+      }
+    } catch { report("start_storage_read_failed"); }
+  }
+  function record(existing) {
+    let id = existing;
+    try { if (!id) id = win.crypto.randomUUID(); } catch {}
+    if (!pattern.test(id ?? "")) { report("start_uuid_unavailable"); return; }
+    let raw = null;
+    try { raw = win.localStorage.getItem(keyPrefix + id); }
+    catch { report("start_storage_read_failed"); }
+    try {
+      const receipt = readReceipt(raw);
+      if (receipt) remember(id,receipt);
+    } catch { report("invalid_start_retained"); return; }
+    if (!memory.has(id)) {
+      const receipt = {startedAt:now(), legacyAttempted:false};
+      createdHere.add(id);
+      memory.set(id,receipt);
+      persist(id,receipt);
+    }
+    void flush();
+  }
+  async function legacyOnce(module,id) {
+    const attempt = () => {
+      try {
+        const persisted = readReceipt(win.localStorage.getItem(keyPrefix + id));
+        if (persisted) remember(id,persisted);
+        else if (!createdHere.has(id)) return;
+      } catch { if (!createdHere.has(id)) return; }
+      const receipt = memory.get(id);
+      if (!receipt || receipt.legacyAttempted) return;
+      // Mark before invoking: if this tab closes between them, retain the
+      // original and wait for a version that can confirm durable ownership.
+      const legacyReceipt = {...receipt,legacyAttempted:true};
+      // An unrecorded owner marker could cross into batching after a reload.
+      if (!persist(id,legacyReceipt)) return;
+      memory.set(id,legacyReceipt);
+      return module.recordPlayStart(slug,{id,mode:"default",startedAt:receipt.startedAt});
+    };
+    if (win.navigator.locks?.request)
+      await win.navigator.locks.request(keyPrefix+id,{ifAvailable:true},lock=>lock ? attempt() : undefined);
+    else if (createdHere.has(id)) await attempt();
+  }
+  function arm() {
+    if (memory.size && win.navigator.onLine !== false)
+      timer = win.setTimeout(flush, Math.max(1000, retryAt-now()));
+  }
+  function flush() {
+    if (task) { followup = true; return task; }
+    win.clearTimeout(timer);
+    recover();
+    if (!memory.size || win.navigator.onLine === false) return;
+    if (now() < retryAt) { arm(); return; }
+    task = (async () => {
+      module ??= await load(imports);
+      if (typeof module.recordPlayStart !== "function") throw new Error("Shared handoff export unavailable");
+      if (module.PLAY_START_DURABLE_HANDOFF !== 1) {
+        // A one-argument historical module creates its own random ID. Calling
+        // it would count again once our retained receipt reaches the new module.
+        const legacyAcceptsId = Object.hasOwn(module,"PLAY_START_LEGACY_UUID")
+          ? module.PLAY_START_LEGACY_UUID === 1
+          : module.recordPlayStart.length >= 2;
+        if (!legacyAcceptsId) {
+          report("legacy_handoff_uuid_unsupported");
+          throw new Error("Shared legacy UUID support unavailable");
+        }
+        for (const id of memory.keys()) {
+          try { await legacyOnce(module,id); }
+          catch { report("legacy_handoff_deferred"); }
+        }
+        throw new Error("Shared durable acknowledgement unavailable");
+      }
+      for (const id of memory.keys()) {
+        const handoff = async () => {
+          try {
+            const latest = readReceipt(win.localStorage.getItem(keyPrefix + id));
+            if (latest) remember(id,latest);
+          } catch { report("start_storage_read_failed"); }
+          const receipt = memory.get(id);
+          if (!receipt) return;
+          const request = {id,mode:"default",startedAt:receipt.startedAt};
+          if (receipt.legacyAttempted) request.legacyOwned = true;
+          if (await module.recordPlayStart(slug,request) !== true)
+            throw new Error("Shared durable acknowledgement unavailable");
+          // Clear only this copy, after the shared code proved durable ownership.
+          try { win.localStorage.removeItem(keyPrefix + id); }
+          catch { report("start_storage_cleanup_failed"); }
+          memory.delete(id);
+          createdHere.delete(id);
+        };
+        if (win.navigator.locks?.request)
+          await win.navigator.locks.request(keyPrefix+id,{ifAvailable:true},lock=>lock ? handoff() : undefined);
+        else await handoff();
+      }
+      failures = 0;
+      retryAt = 0;
+    })().catch(() => {
+      failures=Math.min(6,failures+1);
+      retryAt=now()+Math.min(15*60_000,15_000*2**failures);
+      // A failed module load can stick to its URL in the browser module map.
+      // A new URL is attempted only after the backoff (never per game frame).
+      imports++;
+      module=undefined;
+      report("start_handoff_deferred");
+    }).finally(() => {
+      task=undefined;
+      if (followup) { followup=false; void flush(); }
+      else arm();
+    });
+    return task;
+  }
+  win.addEventListener("online", flush);
+  win.addEventListener("pageshow", flush);
+  win.addEventListener("pagehide", flush);
+  void flush();
+  return {record, flush};
+}
+
+Object.defineProperty(window,"uchikaeruPlayStartHandoff",{value:createPlayStartHandoff(window)});
+})();
+</script>
 <script id="score-queue">
 (function (root) {
   'use strict';
@@ -277,10 +455,9 @@ function startReady(){
   setTimeout(()=>{if(state.current==='READY'&&state.run===run){state.countdown='2';limitedBeep(523,.09,'square',.05)}},500);
   setTimeout(()=>{if(state.current==='READY'&&state.run===run){state.countdown='1';limitedBeep(523,.09,'square',.05)}},1000);
   setTimeout(()=>{if(state.current==='READY'&&state.run===run){state.countdown='';limitedBeep(880,.16,'square',.06);changeState('CHOOSING');makeInitialChoices();
-  void import(/* @vite-ignore */ "https://chameleonjp-lab.github.io/chameleonjp_lab/play-start.js").then(module => module.recordPlayStart("uchikaeru")).catch(() => {});
   renderChoices();updateStatus(statusMessage('initialChoice'))}},1500);
 }
-function startWave(w){resizeCanvas();const r=state.run;sanitizeSelectedWeapons();r.wave=w;r.waveActive=true;r.spawnQueue=buildWave(w);r.spawnTimer=0;r.nextWaveTimer=0;updateStatus(statusMessage(w%10===0?'bossWaveStarting':'waveStarting',{wave:w}),w%10===0?'alert':null);pushEffect(state.logicalWidth/2,state.logicalHeight*0.3,'text',statusMessage('waveEffect',{wave:w}));updateHud(true)}
+function startWave(w){resizeCanvas();const r=state.run;sanitizeSelectedWeapons();r.wave=w;r.waveActive=true;r.spawnQueue=buildWave(w);r.spawnTimer=0;r.nextWaveTimer=0;if(w===1&&state.current==='PLAYING'&&!r.playStartCounted){r.playStartCounted=true;window.uchikaeruPlayStartHandoff?.record(r.play?.id)}updateStatus(statusMessage(w%10===0?'bossWaveStarting':'waveStarting',{wave:w}),w%10===0?'alert':null);pushEffect(state.logicalWidth/2,state.logicalHeight*0.3,'text',statusMessage('waveEffect',{wave:w}));updateHud(true)}
 function buildWave(w){const q=[],tier=w>=55?3:w>=45?2:w>=31?1:0,scale=1+w*.12+(w>=31?(w-30)*.09:0)+(w>=45?Math.floor((w-40)/5)*.24:0)+(w>=55?.2:0);let count=Math.min(10+Math.floor(w*1.35)+(tier*8),w>=55?88:84),pool=[];function add(t,n){for(let i=0;i<n;i++)pool.push(t)}add('small',Math.ceil(count*.38));if(w>4)add('mid',Math.ceil(count*.18));if(w>10)add('fast',Math.ceil(count*.15));if(w>16)add('tank',Math.ceil(count*.13));if(w>22)add('jump',Math.ceil(count*.08));if(w>28)add('poison',Math.ceil(count*.08));pool=shuffle(pool);if(w>=55){pool=[];for(let i=0;i<Math.ceil(count*.30);i++)pool.push('tank');for(let i=0;i<Math.ceil(count*.20);i++)pool.push('brute');for(let i=0;i<Math.ceil(count*.15);i++)pool.push('poison');for(let i=0;i<Math.ceil(count*.20);i++)pool.push('fast');for(let i=0;i<Math.ceil(count*.15);i++)pool.push('small');pool=shuffle(pool)}function take(){return pool.pop()||'small'}function squad(types,form){const base=Math.floor(Math.random()*7);formationSlots(form,types.length,base).forEach((slot,i)=>q.push({type:types[i],scale,lane:slot.lane,xoff:slot.xoff,yoff:slot.yoff,group:form}))}if(w>=55&&w%10===0)squad(['boss','tank','fast','small','poison','small'],'bossEscort');else if(w%10===0)squad([w===60?'boss':'boss',w===60?'boss':'brute','small','fast'],'twoColumns');while(pool.length){const size=Math.min(pool.length,w>=55?5+Math.floor(Math.random()*3):w>=45?5:w>=31?4:2+Math.floor(Math.random()*2)),types=[];for(let i=0;i<size;i++)types.push(take());squad(types,w>=45?['line','diagonal','twoColumns'][Math.floor(Math.random()*3)]:w>=31?['line','diagonal'][Math.floor(Math.random()*2)]:'line')}if(w%5===0&&w>=15)squad(Array(1+Math.floor(w/30)+(w>=50?1:0)).fill('brute'),'twoColumns');return q.slice(0,112)}
 function formationSlots(form,n,base){const slots=[];for(let i=0;i<n;i++){let lane=base,xoff=0,yoff=0;if(form==='diagonal'){lane=base+i-1;yoff=i*22}else if(form==='twoColumns'||form==='bossEscort'){lane=base+(i%2?1:-1);yoff=Math.floor(i/2)*28;xoff=(i%2?10:-10)}else{lane=base+i-Math.floor(n/2);xoff=(i-(n-1)/2)*6}slots.push({lane:Math.max(0,Math.min(6,lane)),xoff,yoff})}return slots}
 function spawnBatchSize(w){if(w>=55)return 8+Math.floor(Math.random()*4);if(w>=45)return 7+Math.floor(Math.random()*3);if(w>=31)return 5+Math.floor(Math.random()*3);if(w>=21)return 3;if(w>=11)return 2+Math.floor(Math.random()*2);return 1+Math.floor(Math.random()*2)}
