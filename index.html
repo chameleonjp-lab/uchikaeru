@@ -30,7 +30,7 @@
         <div class="home-lang-upper-left"><label for="languageSelect" data-i18n="language">言語</label><select id="languageSelect"></select></div><div class="frogline" aria-hidden="true"><span class="l">🐸</span><span class="mid">🐸</span><span class="r">🐸</span></div><h1 class="title" tabindex="-1" data-i18n="gameTitle">うちかえる</h1><p class="lead" data-i18n="intro">迫るカエルの大群を撃ち返し、ランダム武器を選びながら60波突破を目指す防衛ゲームです。</p><label for="nameInput" data-i18n="nameTitle">名前（任意・10文字以内）</label><input id="nameInput" class="name-input" autocomplete="nickname" enterkeyhint="done" aria-describedby="nameDisclosure" data-i18n="namePlaceholder" data-i18n-attr="placeholder"><p id="nameDisclosure" class="small" data-i18n="nameDisclosure"></p><button id="soundToggle" class="btn secondary" type="button"></button><label for="soundVolume" data-i18n="volume">音量</label><input id="soundVolume" type="range" min="0" max="1" step="0.05"><button id="pendingRetryBtn" class="btn secondary" type="button" data-i18n="retrySend" hidden></button><button id="startBtn" data-i18n="start" class="btn">ゲーム開始</button><button id="ruleBtn" data-i18n="rulesTitle" class="btn secondary">ルール説明</button><button id="shareHomeBtn" data-i18n="shareX" class="btn secondary common-x-share">Xでシェア</button><a data-i18n="ranking" class="common-ranking-link" href="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=uchikaeru">ランキング</a><a data-i18n="otherGames" class="btn secondary" href="https://chameleonjp-lab.github.io/chameleonjp_lab/" role="button">他のゲームで遊ぶ</a></section>
 <section id="rule" class="screen stack panel"><h2 tabindex="-1" data-i18n="rulesTitle">ルール説明</h2><ol class="rules"><li data-i18n="rule1">画面上側から迫るカエルを拠点の自動攻撃で撃退します。</li><li data-i18n="rule2">全60波クリアを目指します。途中で拠点体力が0になると敗北です。</li><li data-i18n="rule3">各波のあとに3枚の候補から武器・強化を1つ選びます。</li><li data-i18n="rule4">30波以降は、範囲・単体火力・遅延・貫通・継続火力・罠と強化カードの組み合わせが重要です。</li><li data-i18n="rule5">結果はゲーム終了時に自動でランキング送信されます。</li></ol><button id="ruleStartBtn" data-i18n="start" class="btn">名前入力へ</button><button id="ruleBackBtn" data-i18n="back" class="btn secondary">戻る</button></section>
 <section id="game" class="screen game-wrap"><div class="hud"><span id="waveHud">波 1/60</span><span id="hpHud">拠点 20</span><span id="scoreHud">0点</span></div><div class="canvas-shell"><canvas id="gameCanvas" data-i18n="gameAria" data-i18n-attr="aria-label" role="img" aria-label="ゲーム画面"></canvas><button id="retireBtn" data-i18n="retire" class="retire-btn" type="button" >⏹ リタイア</button><button id="speedBtn" data-i18n="speedAria" data-i18n-attr="aria-label" class="speed-toggle" type="button" aria-pressed="false" aria-label="再生速度を切り替え">▶ ×1</button></div><div id="statusText" class="status" role="status" aria-live="polite">準備中...</div><div id="weaponList" data-i18n="equippedAria" data-i18n-attr="aria-label" class="weapons" aria-label="装備中の武器"></div><div id="cards" class="cards"></div></section>
-<section id="result" class="screen stack panel center"><h2 id="resultTitle" tabindex="-1">結果</h2><div id="resultScore" class="result-score">0波クリア / 0点</div><p id="rankingStatus" class="small">ランキング送信準備中...</p><button id="resendBtn" data-i18n="retrySend" class="btn secondary" type="button" style="display:none">ランキングを再送信</button><button id="againBtn" data-i18n="retry" class="btn">もう一度</button><button id="homeResultBtn" data-i18n="home" class="btn secondary">ホームに戻る</button><button id="shareResultBtn" data-i18n="shareX" class="btn secondary common-x-share">Xでシェア</button><a data-i18n="ranking" class="common-ranking-link" href="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=uchikaeru">ランキング</a><a data-i18n="otherGames" class="btn secondary" href="https://chameleonjp-lab.github.io/chameleonjp_lab/" role="button">他のゲームで遊ぶ</a><p id="rankingReadStatus" class="small" role="status"></p><button id="retryRankingBtn" class="btn secondary" type="button" data-i18n="retryRanking"></button><div id="ranking" class="ranking" aria-live="polite"></div></section>
+<style>.result-image-actions{border-top:1px solid var(--line);padding:7px 0;color:var(--text)}.result-image-actions summary{cursor:pointer;min-height:44px;padding:10px;color:var(--accent)}.result-image-actions a{display:inline-grid;place-items:center;min-height:44px;margin:4px;padding:6px 10px;color:var(--accent);border:1px solid var(--line);border-radius:10px}.result-image-actions a[hidden]{display:none}</style><section id="result" class="screen stack panel center"><h2 id="resultTitle" tabindex="-1">結果</h2><div id="resultScore" class="result-score">0波クリア / 0点</div><p id="rankingStatus" class="small">ランキング送信準備中...</p><button id="resendBtn" data-i18n="retrySend" class="btn secondary" type="button" style="display:none">ランキングを再送信</button><button id="againBtn" data-i18n="retry" class="btn">もう一度</button><button id="homeResultBtn" data-i18n="home" class="btn secondary">ホームに戻る</button><button id="shareResultBtn" data-i18n="shareX" class="btn secondary common-x-share">Xでシェア</button><details id="resultImageActions" class="result-image-actions" hidden><summary></summary><p id="resultImageHint" role="status"></p><div><a id="resultImageSave" download="uchikaeru-result.png" hidden></a><a id="resultImageIntent" target="_blank" rel="noopener noreferrer"></a></div></details><a data-i18n="ranking" class="common-ranking-link" href="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=uchikaeru">ランキング</a><a data-i18n="otherGames" class="btn secondary" href="https://chameleonjp-lab.github.io/chameleonjp_lab/" role="button">他のゲームで遊ぶ</a><p id="rankingReadStatus" class="small" role="status"></p><button id="retryRankingBtn" class="btn secondary" type="button" data-i18n="retryRanking"></button><div id="ranking" class="ranking" aria-live="polite"></div></section>
 </div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="debug" class="debug"></div>
 <style>
 button.common-x-share { background:#000 !important; color:#fff !important; border:1px solid #555; white-space:normal; overflow-wrap:anywhere; min-height:44px; padding:12px 16px; line-height:1.4; }
@@ -267,7 +267,7 @@ const ENEMY_DEFS={small:{emoji:'🐸',hp:9,speed:42,r:13,damage:1,score:25,color
 const cats=[['rapid','連射系','🎯'],['blast','範囲爆発系','💥'],['pierce','貫通系','🌀'],['slow','遅延系','❄️'],['dot','継続ダメージ系','☠️'],['chain','反射・連鎖系','⚡'],['trap','罠・地面設置系','🪤'],['support','支援・強化系','✨']];
 const names={rapid:['豆鉄砲','三連つぶて','はすの葉砲','雨粒ガン','早撃ち竹筒'],blast:['泥だんご爆弾','泡はじけ','花火の種','雷鳴つぼ','大玉しぶき'],pierce:['一直線の矢','笹の槍','風穴ビーム','月光ニードル','流星串'],slow:['冷たい水しぶき','ねばねば沼','霜の鈴','眠りの粉','時止め雫'],dot:['からし煙','毒消しならぬ毒霧','熱い砂粒','ちくちく胞子','焦げる葉っぱ'],chain:['跳ね返り石','水面リレー','稲妻つなぎ','反響ベル','連鎖ホタル'],trap:['落とし穴','とげ草むら','粘着葉っぱ','水たまり罠','守り杭'],support:['拠点修理','火力の旗','早撃ち太鼓','鈍足のお守り','幸運の芽']};
 const WEAPON_DEFS=[];const RANGE_BY_CATEGORY={rapid:165,blast:185,pierce:225,slow:205,dot:185,chain:200,trap:150,support:0};const CAT_BASE={rapid:{d:7,c:330},blast:{d:7,c:720},pierce:{d:13,c:700},slow:{d:6,c:700},dot:{d:5,c:620},chain:{d:8,c:680},trap:{d:25,c:1000},support:{d:0,c:1000}};cats.forEach(([cat,label,emoji],ci)=>names[cat].forEach((n,i)=>WEAPON_DEFS.push({id:cat+'_'+i,name:n,emoji,category:cat,categoryLabel:label,description:cat==='trap'?'罠系の武器。弾は撃たず、防衛ライン付近に罠を設置します。':label+'の武器。レベルで威力や効果が伸びる。',targetType:i%2?'front':'nearest',damage:CAT_BASE[cat].d+i*1.8,cooldown:Math.max(280,CAT_BASE[cat].c-i*20),range:RANGE_BY_CATEGORY[cat]+i*7,pierce:cat==='pierce'?2+i:0,splashRadius:cat==='blast'?34+i*7:0,slowPower:cat==='slow'?.28+i*.04:0,duration:cat==='dot'||cat==='slow'?1100+i*180:0,chainCount:cat==='chain'?2+i:0,maxLevel:6})));const WEAPON_BY_ID=Object.fromEntries(WEAPON_DEFS.map(w=>[w.id,w]));const MAX_TRAPS=20;const PARTICLE_COLORS={rapid:'#fff1a8',blast:'#ffb45c',pierce:'#bfe9ff',slow:'#82d2ff',dot:'#d39bff',chain:'#aef3ff',trap:'#ffd766',support:'#d9b3ff'};
-function changeState(s){if(!screens[s])return;state.current=s;if(s!=='READY')state.countdown='';const active=screens[s];[...new Set(Object.values(screens))].forEach(el=>el.classList.toggle('active',el===active));if(s==='PLAYING'||s==='CHOOSING')requestAnimationFrame(resizeCanvas);if(s==='RESULT'||s==='HOME'||s==='RULE')window.scrollTo(0,0);if(s!=='CHOOSING'){cards.classList.remove('active');if(s!=='PLAYING'&&s!=='READY')cards.innerHTML=''}try{const f=active.querySelector('h1,h2');if(f)f.focus({preventScroll:true})}catch(e){}}
+function changeState(s){if(!screens[s])return;if(s!=='RESULT')resetResultShare();state.current=s;if(s!=='READY')state.countdown='';const active=screens[s];[...new Set(Object.values(screens))].forEach(el=>el.classList.toggle('active',el===active));if(s==='PLAYING'||s==='CHOOSING')requestAnimationFrame(resizeCanvas);if(s==='RESULT'||s==='HOME'||s==='RULE')window.scrollTo(0,0);if(s!=='CHOOSING'){cards.classList.remove('active');if(s!=='PLAYING'&&s!=='READY')cards.innerHTML=''}try{const f=active.querySelector('h1,h2');if(f)f.focus({preventScroll:true})}catch(e){}}
 function newRun(){return{wave:0,clearWave:0,baseHp:BASE_MAX_HP,battleScore:0,rawDefeatScore:0,baseDamageTaken:0,battleElapsedMs:0,detailScore:0,rankingScore:0,retired:false,victory:false,startTime:performance.now(),elapsed:0,selectedWeapons:[],weaponLevels:{},cooldowns:{},global:{damage:1,rate:1,slowAura:0},enemies:[],bullets:[],effects:[],spawnQueue:[],spawnTimer:0,waveActive:false,rankingSubmitted:false,rankingStatus:'pending',choices:[],shake:0,nextWaveTimer:0,traps:[],particles:[],laneSeed:0,lastBeep:0,baseHitCooldown:0};}
 function startReady(){
   // Clear only the displayed previous result. Pending receipts keep their own storage keys.
@@ -334,7 +334,7 @@ function restoreResult(){
 }
 function renderPending(){const pending=scoreQueue.list().filter(item=>item.state!=='rejected');$('pendingRetryBtn').hidden=!pending.length;$('pendingRetryBtn').disabled=pending.some(item=>item.state==='sending')}
 function renderSubmission(){const r=state.run;if(!r)return;const keys={guest:'guestResult',pending:'scorePending',sending:'rankingSending',submitted:'rankingSent',failed:'rankingSendFailed',rejected:'rankingSendFailed'};rankingStatus.textContent=t(r.storageFailed||r.resultStorageFailed?'storageWarning':keys[r.submitStatus]||'rankingSendFailed');resendBtn.style.display=r.resultStorageFailed||(r.play&&['pending','failed'].includes(r.submitStatus))?'':'none';resendBtn.disabled=r.submitStatus==='sending'}
-function showResult(){const r=state.run;resultTitle.textContent=t(r.victory?'victory':r.retired?'retired':'resultTitle');resultScore.textContent=formatResultScore(r);renderSubmission();renderRanking()}
+function showResult(){const r=state.run;resultTitle.textContent=t(r.victory?'victory':r.retired?'retired':'resultTitle');resultScore.textContent=formatResultScore(r);renderSubmission();renderRanking();prepareResultShare()}
 function validateRanking(rows){if(!Array.isArray(rows)||rows.some(row=>!row||!Number.isInteger(row.rank_no)||row.rank_no<1||typeof row.display_name!=='string'||!Number.isInteger(row.best_score)||row.best_score<0))throw new Error('Invalid ranking response');return rows.slice(0,30)}
 async function fetchRanking(){const generation=++rankGeneration,run=state.run;rankingReadState='loading';renderRanking();try{const rows=validateRanking(await supabaseRpc('get_best_score_ranking',{p_game_slug:GAME_SLUG,p_limit:30}));if(generation!==rankGeneration||state.run!==run)return;rankingRows=rows;rankingReadState=rows.length?'loaded':'empty'}catch{if(generation!==rankGeneration||state.run!==run)return;rankingReadState='failed'}renderRanking()}
 function renderRanking(){
@@ -376,7 +376,119 @@ startBtn.onclick=requestStart;ruleBtn.onclick=()=>changeState('RULE');ruleStartB
 nameInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();requestStart()}});nameInput.addEventListener('input',()=>{nameInput.classList.remove('invalid');saveName()});
 retireBtn.onclick=()=>{if(state.run&&['READY','PLAYING','CHOOSING'].includes(state.current)&&confirm(t('retireConfirm'))){state.run.retired=true;updateStatus(statusMessage('retired'));finish(false)}};
 speedBtn.onclick=()=>{state.speed=state.speed===2?1:2;speedBtn.textContent=state.speed===2?'▶▶ ×2':'▶ ×1';speedBtn.classList.toggle('fast',state.speed===2);speedBtn.setAttribute('aria-pressed',state.speed===2);unlockAudio()};
-againBtn.onclick=requestStart;homeResultBtn.onclick=()=>{state.run=null;rankGeneration++;try{localStorage.removeItem(RESULT_KEY)}catch{}changeState('HOME')};shareHomeBtn.onclick=()=>shareText(false);shareResultBtn.onclick=()=>shareText(true);resendBtn.onclick=()=>{saveResult();renderSubmission();if(state.run?.play)scoreQueue.drain()};$('pendingRetryBtn').onclick=()=>scoreQueue.drain();$('retryRankingBtn').onclick=()=>fetchRanking();
+    const imageLabels={
+      ja:['結果画像を保存','Xの投稿画面を開く','画像を保存して投稿画面で添付してください。','結果画像を準備中です。','画像を作れませんでした。本文とURLは共有できます。','画像の保存と投稿'],
+      en:['Save result image','Open X composer','Save the image, then attach it to your post.','Preparing the result image.','Could not create the image. Text and link can still be shared.','Save image and post'],
+      de:['Ergebnisbild speichern','X-Beitrag öffnen','Bild speichern und dort anhängen.','Ergebnisbild wird erstellt.','Bild nicht verfügbar. Text und Link bleiben teilbar.','Bild speichern und posten'],
+      es:['Guardar imagen','Abrir publicación en X','Guarda la imagen y adjúntala al publicar.','Preparando la imagen.','No se pudo crear la imagen. Puedes compartir el texto y el enlace.','Guardar y publicar'],
+      fr:['Enregistrer l’image','Ouvrir la publication sur X','Enregistrez l’image puis joignez-la à la publication.','Préparation de l’image.','Image indisponible. Le texte et le lien restent partageables.','Enregistrer et publier'],
+      id:['Simpan gambar','Buka kiriman X','Simpan gambar lalu lampirkan ke kiriman.','Menyiapkan gambar.','Gambar gagal dibuat. Teks dan tautan tetap bisa dibagikan.','Simpan dan kirim'],
+      it:['Salva immagine','Apri la pubblicazione su X','Salva l’immagine e allegala al post.','Preparazione dell’immagine.','Immagine non disponibile. Puoi condividere testo e link.','Salva e pubblica'],
+      ko:['결과 이미지 저장','X 게시 화면 열기','이미지를 저장한 뒤 게시물에 첨부하세요.','결과 이미지 준비 중입니다.','이미지를 만들지 못했습니다. 텍스트와 링크는 공유할 수 있습니다.','이미지 저장 및 게시'],
+      'pt-BR':['Salvar imagem','Abrir publicação no X','Salve a imagem e anexe-a à publicação.','Preparando a imagem.','Não foi possível criar a imagem. Ainda é possível compartilhar texto e link.','Salvar e publicar'],
+      ru:['Сохранить изображение','Открыть редактор X','Сохраните изображение и прикрепите к записи.','Изображение готовится.','Изображение недоступно. Текст и ссылка доступны для публикации.','Сохранить и опубликовать'],
+      th:['บันทึกภาพผลลัพธ์','เปิดหน้าโพสต์ X','บันทึกภาพแล้วแนบในโพสต์','กำลังเตรียมภาพ','ไม่สามารถสร้างภาพได้ แต่ยังแชร์ข้อความและลิงก์ได้','บันทึกและโพสต์'],
+      tr:['Sonuç görselini kaydet','X gönderi ekranını aç','Görseli kaydedip gönderiye ekle.','Sonuç görseli hazırlanıyor.','Görsel hazırlanamadı. Metin ve bağlantı paylaşılabilir.','Kaydet ve gönder'],
+      vi:['Lưu ảnh kết quả','Mở trình soạn X','Lưu ảnh rồi đính kèm vào bài đăng.','Đang chuẩn bị ảnh.','Không tạo được ảnh. Vẫn có thể chia sẻ văn bản và liên kết.','Lưu và đăng'],
+      'zh-Hans':['保存结果图片','打开 X 发帖页面','请保存图片，然后在帖子中添加附件。','正在准备结果图片。','无法生成图片，仍可分享文字和链接。','保存图片并发帖'],
+      'zh-Hant':['儲存結果圖片','開啟 X 發文頁面','請儲存圖片，再將它附加到貼文。','正在準備結果圖片。','無法產生圖片，仍可分享文字和連結。','儲存圖片並發文']
+    };
+/* Share only the finalized score displayed in the result, never player or ranking data. */
+const resultImageActions=$('resultImageActions'),resultImageSave=$('resultImageSave'),resultImageIntent=$('resultImageIntent'),resultImageHint=$('resultImageHint');
+let shareRevision=0, shareResultFile=null, shareResultUrl=null, sharePayload=null, sharePhase='', nativeBusy=false;
+const cardWords=()=>imageLabels[document.documentElement.lang]??imageLabels.en;
+function resetResultShare(){
+  shareRevision++;
+  if(shareResultUrl)URL.revokeObjectURL(shareResultUrl);
+  shareResultUrl=null;shareResultFile=null;sharePayload=null;nativeBusy=false;sharePhase='';
+  resultImageActions.open=false;resultImageActions.hidden=true;resultImageSave.hidden=true;
+  resultImageSave.removeAttribute('href');resultImageIntent.removeAttribute('href');resultImageHint.textContent='';
+}
+function renderShareCard(data){
+  const card=document.createElement('canvas'),ctx=card.getContext('2d');
+  if(!ctx)throw new Error('Missing canvas');
+  const width=920, panel={x:43,y:42,w:834}, titleFrame={x:84,w:752};
+  const colors={ink:'#f2fff3',gold:'#fff4a4'};
+  const blocks=[];let y=84;
+  const font=(n,b)=>b+' '+n+'px system-ui,-apple-system,"Noto Sans CJK JP",sans-serif';
+  const segment=typeof Intl.Segmenter==='function'?new Intl.Segmenter(data.language,{granularity:'grapheme'}):null;
+  const add=(value,preferred,min,b,ink,max,lineGap=1.34)=>{
+    let n=preferred;
+    for(ctx.font=font(n,b);n>min&&ctx.measureText(value).width>max;ctx.font=font(--n,b)){}
+    const push=line=>{blocks.push({line,y,n,b,ink});y+=Math.ceil(n*lineGap);};
+    if(ctx.measureText(value).width<=max){push(value);return;}
+    const clusters=segment?[...segment.segment(value)].map(v=>v.segment):Array.from(value);
+    const tokens=value.includes(' ')?value.match(/\S+\s*/gu):clusters;
+    let line='';
+    for(const token of tokens){
+      if(line&&ctx.measureText(line+token).width>max){push(line.trimEnd());line='';}
+      if(ctx.measureText(token).width>max){
+        for(const part of segment?[...segment.segment(token)].map(v=>v.segment):Array.from(token)){
+          if(line&&ctx.measureText(line+part).width>max){push(line.trimEnd());line='';}
+          if(line||part.trim())line+=part;
+        }
+      }else line+=line?token:token.trimStart();
+    }
+    if(line.trim())push(line.trimEnd());
+  };
+  add(data.title,44,33,800,colors.ink,728);
+  y+=29;const outcomeTop=y;y+=14;
+  add(data.outcome,41,33,850,colors.ink,680);
+  const outcomeBottom=y+8;
+  y=outcomeBottom+38;
+  // The same wave / score line, including the localized digits and separator.
+  // Give it the largest size and native yellow used by the outcome screen.
+  add(data.summary,58,38,900,colors.gold,752);
+  card.width=width;card.height=y+77;
+  const g=ctx.createRadialGradient(width*.5,0,0,width*.5,0,width*.72);
+  g.addColorStop(0,'#1d5630');g.addColorStop(1,'#07180f');
+  ctx.fillStyle=g;ctx.fillRect(0,0,width,card.height);
+  ctx.beginPath();ctx.roundRect(panel.x,panel.y,panel.w,card.height-84,26);
+  const panelFill=ctx.createLinearGradient(0,panel.y,0,card.height-panel.y);
+  panelFill.addColorStop(0,'#143925');panelFill.addColorStop(1,'#0b2115');
+  ctx.fillStyle=panelFill;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(120,240,138,.3)';ctx.stroke();
+  ctx.lineWidth=3;ctx.strokeStyle=colors.ink;
+  ctx.strokeRect(titleFrame.x,outcomeTop,titleFrame.w,outcomeBottom-outcomeTop);
+  ctx.textAlign='center';ctx.textBaseline='top';
+  for(const v of blocks){ctx.fillStyle=v.ink;ctx.font=font(v.n,v.b);ctx.fillText(v.line,width/2,v.y);}
+  return card;
+}
+function prepareResultShare(){
+  resetResultShare();const generation=shareRevision,words=cardWords();
+  const data={title:t('gameTitle'),outcome:resultTitle.textContent.trim(),summary:resultScore.textContent.trim(),language:document.documentElement.lang,victory:state.run.victory};
+  const text=[data.title,data.outcome,data.summary,'#うちかえる #ゲーム制作'].join('\n');
+  sharePayload={text,url:PUBLIC_URL};sharePhase='preparing';
+  resultImageActions.querySelector('summary').textContent=words[5];resultImageSave.textContent=words[0];resultImageIntent.textContent=words[1];resultImageHint.textContent=words[3];
+  resultImageIntent.href='https://x.com/intent/post?'+new URLSearchParams({text:text+'\n'+PUBLIC_URL});
+  resultImageActions.hidden=false;
+  const fail=()=>{if(generation===shareRevision){sharePhase='failed';resultImageHint.textContent=words[4];}};
+  const draw=()=>{
+    if(generation!==shareRevision)return;
+    try{renderShareCard(data).toBlob(blob=>{
+      if(generation!==shareRevision)return;
+      if(!blob){fail();return;}
+      try{
+        shareResultFile=typeof File==='function'?new File([blob],'uchikaeru-result.png',{type:'image/png'}):null;
+        shareResultUrl=URL.createObjectURL(blob);resultImageSave.href=shareResultUrl;resultImageSave.hidden=false;sharePhase='ready';resultImageHint.textContent=words[2];
+      }catch{fail();}
+    },'image/png');}catch{fail();}
+  };
+  if(document.fonts?.status==='loading')document.fonts.ready.then(draw,draw);else draw();
+}
+function shareCurrentResult(){
+  if(state.current!=='RESULT'||nativeBusy||!sharePayload)return;
+  const fallback=()=>window.openGameShareX(sharePayload.text+'\n'+sharePayload.url);
+  if(sharePhase!=='ready'){resultImageActions.open=true;if(sharePhase==='failed')fallback();return;}
+  const fresh=shareRevision, payload={...sharePayload,files:[shareResultFile]};
+  let native=false;
+  try{native=!!shareResultFile&&typeof navigator.share==='function'&&navigator.canShare?.({files:payload.files})===true&&navigator.canShare(payload)===true;}catch{}
+  if(!native){resultImageActions.open=true;resultImageSave.click();fallback();return;}
+  nativeBusy=true;
+  const done=error=>{if(fresh===shareRevision){nativeBusy=false;if(error&&error.name!=='AbortError')resultImageActions.open=true;}};
+  try{Promise.resolve(navigator.share(payload)).then(()=>done(),done);}catch(error){done(error);}
+}
+
+againBtn.onclick=requestStart;homeResultBtn.onclick=()=>{state.run=null;rankGeneration++;try{localStorage.removeItem(RESULT_KEY)}catch{}changeState('HOME')};shareHomeBtn.onclick=()=>shareText(false);shareResultBtn.onclick=shareCurrentResult;resendBtn.onclick=()=>{saveResult();renderSubmission();if(state.run?.play)scoreQueue.drain()};$('pendingRetryBtn').onclick=()=>scoreQueue.drain();$('retryRankingBtn').onclick=()=>fetchRanking();
 $('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;saveSound();if(!soundEnabled)stopAudio();else unlockAudio()};$('soundVolume').oninput=()=>{soundVolume=Number($('soundVolume').value);stopAudio();saveSound();unlockAudio()};
 const onResize=()=>{if(state.rafResize)return;state.rafResize=requestAnimationFrame(()=>{state.rafResize=0;resizeCanvas()})};addEventListener('resize',onResize);if(window.visualViewport)visualViewport.addEventListener('resize',onResize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){state.paused=true;stopAudio();try{state.audio?.suspend()?.catch(()=>{})}catch{}}else{state.paused=false;state.lastTime=performance.now()}});addEventListener('pagehide',stopAudio);addEventListener('online',()=>scoreQueue.drain());
