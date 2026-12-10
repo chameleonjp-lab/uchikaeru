@@ -94,7 +94,14 @@ async function main() {
     }
     const first = await open('first');
     await first.fill('#nameInput', '');
+    first.on('dialog', dialog => dialog.accept());
     await first.click('#startBtn');
+    await first.click('#retireBtn');
+    await first.locator('#homeResultBtn').waitFor({ state: 'visible' });
+    assert.deepEqual(await backup(first), [], 'retiring before the first wave must not count');
+    await first.click('#homeResultBtn');
+    await first.click('#ruleBtn');
+    await first.click('#ruleStartBtn');
     const choice = first.locator('#cards button.card').first();
     assert.deepEqual(await backup(first), [], 'countdown must not count a game');
     await choice.waitFor({ state: 'visible' });
@@ -133,7 +140,7 @@ async function main() {
     assert.deepEqual(await third.evaluate(() => window.calls), []);
     assert.equal(attempts.length, 2);
     assert.deepEqual(errors, []);
-    console.log('READY=0; real guest PLAYING=1; IDB-only after reopen preserves UUID/JST day; durable ACK clears; no resend; production writes=0');
+    console.log('early retire / countdown / initial choice=0; actual first wave=1; IDB-only after reopen preserves UUID/JST day; durable ACK clears; no resend; production writes=0');
   } finally { await browser.close(); }
 }
 
