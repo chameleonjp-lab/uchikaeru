@@ -27,7 +27,10 @@ async function main(){
    window.handoff=createFixture({
     get localStorage(){if(window.denied)throw new DOMException('fixture denies storage','SecurityError');return window.localStorage;},
     indexedDB:{open(...args){
-      if(args[0]===${JSON.stringify(dbName)}&&window.failBackupScan>0)throw new DOMException("fixture temporarily blocks a backup read","InvalidStateError");
+      if(args[0]===${JSON.stringify(dbName)}&&window.failBackupScan>0){
+        window.backupReadRefusals=(window.backupReadRefusals||0)+1;
+        throw new DOMException("fixture temporarily blocks a backup read","InvalidStateError");
+      }
       return indexedDB.open(...args);
     }},crypto,navigator:{locks:window.navigator.locks,get onLine(){return !window.offline;}},document,
     addEventListener:window.addEventListener.bind(window),dispatchEvent:window.dispatchEvent.bind(window),
@@ -103,6 +106,12 @@ async function main(){
   await readRetry.waitForFunction(()=>window.backupRetryCallbacks.length===1);
   assert.deepEqual(await readRetry.evaluate(()=>({loads,calls,delays:backupRetryCallbacks.map(t=>t.ms)})),
     {loads:0,calls:[],delays:[15_000]});
+  await readRetry.evaluate(async()=>{
+    for(const name of ['pageshow','online','visibilitychange','online'])window.dispatchEvent(new Event(name));
+    await handoff.flush();
+  });
+  assert.deepEqual(await readRetry.evaluate(()=>({refusals:backupReadRefusals,queued:backupRetryCallbacks.length,calls: calls.length})),
+    {refusals:1,queued:1,calls:0},'repeated lifecycle events must not bypass the local retry wait');
   await readRetry.evaluate(()=>{const timer=backupRetryCallbacks.shift();window.clock+=timer.ms;window.failBackupScan=0;void timer.fn();});
   await readRetry.waitForFunction(()=>typeof window.finishSharedSave==='function');
   await readRetry.evaluate(async()=>{finishSharedSave(true);await handoff.flush();});
