@@ -70,6 +70,15 @@ async function main(){
    window.modern=p.has('modern');
    window.flaky=p.has('flaky');
    window.pauseImport=p.has('pauseImport');
+   window.blockProbe=p.has('blockProbe');
+   if(window.blockProbe){
+     const get=IDBObjectStore.prototype.get;
+     IDBObjectStore.prototype.get=function(...args){
+       if(window.blockProbe&&this.name==='receipts'&&this.transaction.db.name==='chameleonjp-lab:pre-client-start-backup:v1:uchikaeru')
+         throw new DOMException('fixture blocks point read','InvalidStateError');
+       return get.apply(this,args);
+     };
+   }
    window.clock=begin+(p.has('later')?120000:0);
   },{begin});
   async function open(query,settle=true){const page=await context.newPage();await page.goto(origin+'/fixture?'+query);await page.waitForFunction(()=>window.handoff);if(settle)await page.evaluate(()=>window.handoff.flush());return page;}
@@ -177,6 +186,20 @@ async function main(){
   assert.deepEqual(await stored(fresh),[]);
   await fresh.close();
   console.log('PASS '+(engine===webkit?'WebKit':'Chromium')+': stale-tab commit not reissued; changed receipt kept and handed off by a fresh tab.');
+  const unreadId='93f1e99b-1546-4a6f-8870-001123456797';
+  const seedUnread=await open('denied&offline');
+  await seedUnread.evaluate(async id=>{handoff.record(id);await handoff.flush();},unreadId);
+  await seedUnread.close();
+  const unread=await open('denied&later&modern&blockProbe');
+  assert.deepEqual(await unread.evaluate(()=>calls),[],'a read failure is not a proof of absence');
+  assert.deepEqual((await stored(unread)).map(JSON.parse),[{startedAt:begin,legacyAttempted:false}]);
+  await unread.evaluate(()=>{window.blockProbe=false;window.clock+=61_000;void handoff.flush();});
+  await unread.waitForFunction(()=>typeof window.finishSharedSave==='function');
+  await unread.evaluate(async()=>{window.finishSharedSave(true);await handoff.flush();});
+  assert.deepEqual(await unread.evaluate(()=>confirmed),[{slug:'uchikaeru',options:{id:unreadId,mode:'default',startedAt:begin}}]);
+  assert.deepEqual(await stored(unread),[]);
+  await unread.close();
+  console.log('PASS '+(engine===webkit?'WebKit':'Chromium')+': locked point-read failure retains the receipt until the next successful handoff.');
   const flakyId='93f1e99b-1546-4a6f-8870-001123456791';
   const seeded=await open('denied&offline');
   await seeded.evaluate(async id=>{handoff.record(id);await handoff.flush();},flakyId);
